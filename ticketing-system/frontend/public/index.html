@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticketing System</title>
+<style>
+:root{--bg-primary:#0f1117;--bg-secondary:#1a1d27;--bg-card:#1e2130;--bg-header:#2c3e50;--border:#2a2d3e;--text-primary:#e2e8f0;--text-muted:#94a3b8;--accent-blue:#667eea;--accent-purple:#764ba2;--accent-green:#27ae60;--accent-yellow:#f59e0b;--accent-red:#ef4444}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg-primary);color:var(--text-primary);overflow-x:hidden}
+a{color:var(--accent-blue);text-decoration:none}
+.header-bar{background:var(--bg-header);padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:100;border-bottom:1px solid var(--border)}
+.header-bar select,.header-bar input[type=text]{background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:13px}
+.header-bar select{cursor:pointer}
+.header-bar .search-input{width:200px}
+.header-left,.header-center,.header-right{display:flex;align-items:center;gap:10px}
+.header-left{flex:0 0 auto}
+.header-center{flex:1;justify-content:center}
+.header-right{flex:0 0 auto}
+.btn{padding:6px 14px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;transition:all .2s}
+.btn:hover{opacity:.85;transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));color:#fff}
+.btn-success{background:var(--accent-green);color:#fff}
+.btn-danger{background:var(--accent-red);color:#fff}
+.btn-secondary{background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.user-label{color:var(--text-muted);font-size:13px;cursor:pointer;position:relative}
+.user-label .role-badge{font-size:10px;background:var(--accent-blue);color:#fff;padding:2px 6px;border-radius:10px;margin-left:4px}
+.user-dropdown{position:absolute;top:100%;right:0;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:4px;z-index:200;min-width:160px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.user-dropdown .user-option{padding:8px 12px;cursor:pointer;border-radius:6px;font-size:13px;display:flex;justify-content:space-between}
+.user-dropdown .user-option:hover{background:var(--bg-secondary)}
+.user-dropdown .user-option.active{background:var(--accent-blue);color:#fff}
+.kanban-board{display:flex;gap:16px;padding:20px;overflow-x:auto;min-height:calc(100vh - 60px);align-items:flex-start}
+.kanban-column{flex:1;min-width:280px;max-width:400px;background:var(--bg-secondary);border-radius:10px;border:1px solid var(--border);display:flex;flex-direction:column;max-height:calc(100vh - 80px)}
+.column-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.column-header h3{font-size:14px;font-weight:600}
+.column-badge{background:var(--accent-blue);color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600}
+.mine-badge{background:var(--accent-purple);color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600}
+.column-cards{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+.column-cards::-webkit-scrollbar{width:6px}
+.column-cards::-webkit-scrollbar-track{background:transparent}
+.column-cards::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.ticket-card{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;transition:all .2s;position:relative}
+.ticket-card:hover{border-color:var(--accent-blue);transform:translateY(-2px);box-shadow:0 4px 12px rgba(102,126,234,.15)}
+.ticket-card.dragging{opacity:.5;transform:rotate(2deg)}
+.ticket-card .tc-title{font-size:13px;font-weight:600;margin-bottom:6px;line-height:1.3}
+.ticket-card .tc-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:4px}
+.ticket-card .tc-detail{font-size:11px;color:var(--text-muted)}
+.ticket-card.restricted{opacity:.6;border-style:dashed}
+.ticket-card.restricted .tc-title{color:var(--text-muted);font-style:italic}
+.queue-card{background:var(--bg-primary);border:1px dashed var(--border);border-radius:8px;padding:12px;text-align:center;color:var(--text-muted);font-size:12px;font-style:italic}
+.column-empty{text-align:center;color:var(--text-muted);font-size:12px;font-style:italic;padding:20px}
+.column-divider{text-align:center;color:var(--text-muted);font-size:11px;padding:8px;border-top:1px solid var(--border);margin-top:4px}
+.load-more-btn{width:100%;padding:8px;background:var(--bg-primary);border:1px solid var(--border);border-radius:6px;color:var(--text-muted);cursor:pointer;font-size:12px;margin-top:4px}
+.load-more-btn:hover{background:var(--bg-card)}
+.drop-zone{outline:2px dashed var(--accent-blue);outline-offset:-4px;background:rgba(102,126,234,.05)}
+/* Modal overlay */
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:500;display:flex;align-items:center;justify-content:center}
+.modal{background:var(--bg-secondary);border-radius:12px;width:90vw;max-width:1100px;max-height:90vh;display:flex;flex-direction:column;animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));padding:16px 20px;border-radius:12px 12px 0 0;position:relative}
+.modal-header h2{font-size:18px;margin-bottom:4px}
+.modal-header .modal-subtitle{font-size:12px;color:rgba(255,255,255,.8);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.modal-header .close-btn{position:absolute;top:12px;right:16px;background:none;border:none;color:#fff;font-size:24px;cursor:pointer;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:transform .3s}
+.modal-header .close-btn:hover{background:rgba(255,255,255,.2);transform:rotate(90deg)}
+.modal-header-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.tag{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.2);padding:3px 10px;border-radius:12px;font-size:11px;color:#fff}
+.tag .tag-remove{cursor:pointer;margin-left:2px;opacity:.7}
+.tag .tag-remove:hover{opacity:1}
+.status-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:14px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;transition:all .2s}
+.status-pill:hover{background:rgba(255,255,255,.25)}
+.status-popup{position:absolute;top:100%;left:0;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:6px;z-index:600;min-width:160px;box-shadow:0 8px 24px rgba(0,0,0,.5);animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.status-popup .status-option{padding:8px 12px;cursor:pointer;border-radius:6px;font-size:13px;transition:background .15s}
+.status-popup .status-option:hover{background:var(--bg-secondary)}
+.status-popup .status-option.active{background:var(--accent-blue);color:#fff}
+.modal-body{display:flex;flex:1;overflow:hidden}
+.modal-left{flex:2;overflow-y:auto;padding:20px;border-right:1px solid var(--border)}
+.modal-right{flex:1;display:flex;flex-direction:column;min-width:300px}
+.modal-body.chat-heavy .modal-left{flex:1}
+.modal-body.chat-heavy .modal-right{flex:2}
+.layout-toggle{position:absolute;top:50%;right:-14px;z-index:10;width:28px;height:28px;border-radius:50%;background:var(--bg-card);border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-muted)}
+.layout-toggle:hover{background:var(--accent-blue);color:#fff}
+.scroll-indicator{position:absolute;left:8px;top:0;bottom:0;width:3px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:20px 0}
+.scroll-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .2s}
+.scroll-dot.active{background:var(--accent-blue)}
+.section-title{font-size:14px;font-weight:600;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.section-title:first-child{margin-top:0}
+.description-content{font-size:13px;line-height:1.6;color:var(--text-muted)}
+.description-content strong{color:var(--text-primary)}
+.description-content ul{padding-left:20px;margin:4px 0}
+/* Attachments */
+.attachment-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.attachment-thumb{width:120px;height:120px;border-radius:8px;overflow:hidden;cursor:pointer;border:1px solid var(--border);position:relative}
+.attachment-thumb img{width:100%;height:100%;object-fit:cover}
+.attachment-file{width:120px;height:120px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg-card);border:1px solid var(--border);cursor:pointer;font-size:11px;color:var(--text-muted);text-align:center;padding:8px}
+.attachment-file .file-icon{font-size:28px;margin-bottom:4px}
+.pending-upload{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;font-size:12px;margin:4px 0}
+.pending-upload .remove-pending{cursor:pointer;color:var(--accent-red)}
+/* Notes */
+.notes-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.sticky-note{width:180px;padding:12px;border-radius:4px;font-size:12px;line-height:1.4;position:relative;box-shadow:2px 2px 6px rgba(0,0,0,.3);transition:transform .2s}
+.sticky-note:hover{transform:rotate(0deg) !important}
+.sticky-note .note-footer{margin-top:8px;font-size:10px;color:rgba(0,0,0,.5);border-top:1px solid rgba(0,0,0,.1);padding-top:4px}
+.sticky-note.yellow{background:#fef3c7;color:#92400e;transform:rotate(-1deg)}
+.sticky-note.blue{background:#dbeafe;color:#1e40af;transform:rotate(1deg)}
+.sticky-note.yellow:nth-child(3n){transform:rotate(1.5deg)}
+.sticky-note.blue:nth-child(3n+1){transform:rotate(-1.5deg)}
+/* Chat */
+.chat-container{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.chat-bubble{max-width:80%;display:flex;gap:8px;align-items:flex-start}
+.chat-bubble.right{margin-left:auto;flex-direction:row-reverse}
+.chat-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.chat-content{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.5}
+.chat-bubble.right .chat-content{background:var(--accent-blue);border-color:var(--accent-blue);color:#fff}
+.chat-author{font-size:11px;font-weight:600;margin-bottom:2px}
+.chat-time{font-size:10px;color:var(--text-muted);margin-top:4px}
+.chat-bubble.right .chat-time{color:rgba(255,255,255,.7)}
+.chat-image{max-width:200px;border-radius:8px;margin-top:6px;cursor:pointer}
+.chat-input-area{border-top:1px solid var(--border);padding:12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.chat-input-row{display:flex;gap:8px;align-items:flex-end}
+.chat-textarea{flex:1;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text-primary);font-family:inherit;font-size:13px;resize:none;max-height:100px;min-height:36px}
+.chat-textarea:focus{outline:none;border-color:var(--accent-blue)}
+.send-btn{width:36px;height:36px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;transition:transform .2s}
+.send-btn:hover{transform:scale(1.1)}
+.char-counter{font-size:11px;color:var(--text-muted);text-align:right}
+.char-counter.warn{color:var(--accent-yellow)}
+.char-counter.over{color:var(--accent-red)}
+.paste-preview{display:flex;gap:6px;flex-wrap:wrap}
+.paste-preview-item{display:flex;align-items:center;gap:4px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:11px}
+.paste-preview-item img{width:32px;height:32px;object-fit:cover;border-radius:4px}
+.paste-preview-item .remove-paste{cursor:pointer;color:var(--accent-red)}
+/* Lightbox */
+.lightbox-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);z-index:1000;display:flex;align-items:center;justify-content:center}
+.lightbox-img{max-width:90vw;max-height:85vh;object-fit:contain;transition:transform .1s;cursor:grab}
+.lightbox-img:active{cursor:grabbing}
+.lightbox-controls{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(0,0,0,.7);border-radius:24px;padding:8px 16px}
+.lightbox-controls button{background:none;border:1px solid rgba(255,255,255,.3);color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.lightbox-controls button:hover{background:rgba(255,255,255,.15)}
+.lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.5);border:none;color:#fff;font-size:28px;cursor:pointer;padding:8px 12px;border-radius:8px}
+.lightbox-nav:hover{background:rgba(0,0,0,.8)}
+.lightbox-nav.prev{left:12px}
+.lightbox-nav.next{right:12px}
+.lightbox-counter{position:absolute;top:16px;left:50%;transform:translateX(-50%);color:#fff;font-size:14px;background:rgba(0,0,0,.5);padding:4px 12px;border-radius:12px}
+.lightbox-close{position:absolute;top:12px;right:16px;background:none;border:none;color:#fff;font-size:28px;cursor:pointer}
+/* New Ticket Modal */
+.form-modal{max-width:600px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:var(--text-muted);margin-bottom:4px;font-weight:500}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--text-primary);font-family:inherit;font-size:13px}
+.form-group textarea{min-height:80px;resize:vertical}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{outline:none;border-color:var(--accent-blue)}
+.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+/* Searchable dropdown */
+.searchable-dropdown{position:relative}
+.searchable-dropdown .dd-trigger{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-primary);min-width:140px}
+.searchable-dropdown .dd-menu{position:absolute;top:100%;left:0;right:0;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;z-index:300;box-shadow:0 8px 24px rgba(0,0,0,.4);max-height:250px;overflow-y:auto;display:none}
+.searchable-dropdown .dd-menu.open{display:block}
+.searchable-dropdown .dd-search{width:100%;padding:8px 12px;border:none;border-bottom:1px solid var(--border);background:transparent;color:var(--text-primary);font-size:13px}
+.searchable-dropdown .dd-search:focus{outline:none}
+.searchable-dropdown .dd-option{padding:8px 12px;cursor:pointer;font-size:13px}
+.searchable-dropdown .dd-option:hover{background:var(--bg-secondary)}
+.searchable-dropdown .dd-option.active{background:var(--accent-blue);color:#fff}
+/* New ticket dropdown */
+.new-ticket-dropdown{position:relative;display:inline-block}
+.new-ticket-dropdown .ntd-menu{position:absolute;top:100%;right:0;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;z-index:300;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none;padding:4px}
+.new-ticket-dropdown .ntd-menu.open{display:block}
+.new-ticket-dropdown .ntd-option{padding:8px 12px;cursor:pointer;font-size:13px;border-radius:6px}
+.new-ticket-dropdown .ntd-option:hover{background:var(--bg-secondary)}
+/* Admin panel */
+.admin-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg-primary);z-index:800;display:flex}
+.admin-sidebar{width:220px;background:linear-gradient(180deg,var(--accent-blue),var(--accent-purple));padding:20px 0;display:flex;flex-direction:column;transition:width .3s}
+.admin-sidebar.collapsed{width:48px}
+.admin-sidebar .sidebar-title{padding:0 16px 16px;font-size:16px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden}
+.admin-sidebar .sidebar-item{padding:10px 16px;cursor:pointer;color:rgba(255,255,255,.8);font-size:13px;white-space:nowrap;overflow:hidden;transition:background .15s}
+.admin-sidebar .sidebar-item:hover{background:rgba(255,255,255,.15)}
+.admin-sidebar .sidebar-item.active{background:rgba(255,255,255,.2);color:#fff;font-weight:600}
+.sidebar-toggle{width:28px;height:28px;border-radius:50%;background:var(--bg-card);border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--text-muted);position:absolute;top:10px;right:-14px;z-index:10}
+.admin-content{flex:1;overflow-y:auto;padding:24px}
+.admin-content h2{margin-bottom:16px}
+.admin-field{margin-bottom:14px}
+.admin-field label{display:block;font-size:13px;color:var(--text-muted);margin-bottom:4px}
+.admin-field input,.admin-field textarea{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--text-primary);font-family:inherit;font-size:13px}
+.admin-field textarea{min-height:60px;resize:vertical}
+/* Wizard */
+.wizard-modal{max-width:650px}
+.wizard-progress{height:4px;background:var(--border);border-radius:2px;margin:12px 0;overflow:hidden}
+.wizard-progress-bar{height:100%;background:linear-gradient(90deg,var(--accent-blue),var(--accent-purple));transition:width .3s}
+.wizard-step-label{font-size:12px;color:var(--text-muted);margin-bottom:16px}
+.wizard-question{font-size:15px;font-weight:600;margin-bottom:16px}
+.wizard-option{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer;transition:border-color .15s;font-size:13px}
+.wizard-option:hover{border-color:var(--accent-blue)}
+.wizard-option.selected{border-color:var(--accent-blue);background:rgba(102,126,234,.1)}
+.wizard-option input[type=radio],.wizard-option input[type=checkbox]{accent-color:var(--accent-blue)}
+.wizard-other-input{flex:1;background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text-primary);font-size:13px;padding:2px 0;margin-left:4px}
+.wizard-other-input:focus{outline:none;border-color:var(--accent-blue)}
+.wizard-nav{display:flex;justify-content:space-between;margin-top:20px}
+.wizard-review{font-size:13px}
+.wizard-review .review-item{margin-bottom:12px;padding:10px;background:var(--bg-card);border-radius:8px}
+.wizard-review .review-q{font-weight:600;margin-bottom:4px}
+.wizard-review .review-a{color:var(--text-muted)}
+/* Transfer popup */
+.transfer-popup{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);z-index:900;display:flex;align-items:center;justify-content:center}
+.transfer-card{background:var(--bg-secondary);border-radius:12px;padding:24px;max-width:400px;width:90%;text-align:center;animation:slideUp .2s}
+.transfer-card .warn-icon{font-size:40px;margin-bottom:12px}
+.transfer-card h3{margin-bottom:12px}
+.transfer-card .transfer-detail{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;font-size:13px}
+.transfer-card .transfer-actions{display:flex;gap:8px;justify-content:center;margin-top:16px}
+/* Drag-drop file zone */
+.drop-area{border:2px dashed var(--border);border-radius:8px;padding:20px;text-align:center;color:var(--text-muted);font-size:13px;cursor:pointer;transition:all .2s}
+.drop-area:hover,.drop-area.dragover{border-color:var(--accent-blue);background:rgba(102,126,234,.05)}
+.inline-msg{font-size:12px;padding:6px 10px;border-radius:6px;margin:4px 0;display:inline-block}
+.inline-msg.success{background:rgba(39,174,96,.15);color:var(--accent-green)}
+.inline-msg.error{background:rgba(239,68,68,.15);color:var(--accent-red)}
+/* Responsive */
+@media(max-width:768px){.header-center{display:none}.kanban-column{min-width:260px}.modal{width:98vw;max-height:95vh}.modal-body{flex-direction:column}.modal-left,.modal-right{flex:1 !important;max-height:50vh}}
+</style>
+</head>
+<body>
+<div id="app">
+<header id="header"></header>
+<main id="kanban"></main>
+</div>
+<div id="modal-overlay" style="display:none"></div>
+<div id="lightbox-overlay" style="display:none"></div>
+<script>
+'use strict';
+// ── State ──────────────────────────────────────────
+let currentUser = localStorage.getItem('ticketing_user') || 'alice';
+let currentRole = 'admin';
+let workgroups = [];
+let currentWorkgroup = null;
+let allTickets = [];
+let locations = [];
+let users = [];
+let forms = [];
+let commentPollTimer = null;
+let activeFilters = { agent: '', location: '', search: '' };
+let searchTimeout = null;
+
+const DEFAULT_STAGES = ['Open','In Progress','Completed'];
+const AVATAR_COLORS = ['#667eea','#764ba2','#27ae60','#e74c3c','#f39c12','#1abc9c','#e67e22','#9b59b6'];
+
+function getAvatarColor(name) {
+  let h = 0; for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
+  return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
+}
+function getInitials(name) {
+  return name.split(/[\s_]+/).map(w => w[0]).join('').toUpperCase().slice(0, 2);
+}
+function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+function fmtDate(d) {
+  if (!d) return '';
+  const dt = new Date(d);
+  return dt.toLocaleDateString() + ' ' + dt.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+function parseMd(text) {
+  if (!text) return '';
+  let html = esc(text);
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  html = html.replace(/^- (.+)$/gm, '<li>$1</li>');
+  html = html.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+  html = html.replace(/\n/g, '<br>');
+  return html;
+}
+function api(url, opts = {}) {
+  const headers = { 'X-User': currentUser, ...(opts.headers || {}) };
+  if (opts.body && typeof opts.body === 'object' && !(opts.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(opts.body);
+  }
+  return fetch(url, { ...opts, headers }).then(r => {
+    if (!r.ok) return r.json().then(e => { throw new Error(e.error || 'Request failed'); });
+    return r.json();
+  });
+}
+function isImage(mime) { return mime && mime.startsWith('image/'); }
+function getStages(wg) { return (wg && wg.stages && wg.stages.length) ? wg.stages : DEFAULT_STAGES; }
+function canViewTicket(ticket) {
+  if (currentRole === 'admin' || currentRole === 'agent') return true;
+  return ticket.submitter === currentUser;
+}
+
+// ── Init ──────────────────────────────────────────
+async function init() {
+  try {
+    const [wgRes, locRes, usrRes] = await Promise.all([
+      api('/api/workgroups'), api('/api/locations'), api('/api/users')
+    ]);
+    workgroups = wgRes.data || [];
+    locations = locRes.data || [];
+    users = usrRes.data || [];
+    const u = users.find(u => u.username === currentUser);
+    currentRole = u ? u.role : 'viewer';
+    currentWorkgroup = workgroups[0] || null;
+    renderHeader();
+    await loadTickets();
+  } catch (e) {
+    console.error('Init error:', e);
+    document.getElementById('kanban').innerHTML = '<p style="padding:40px;text-align:center;color:var(--accent-red)">Failed to connect to API. Is the backend running?</p>';
+  }
+}
+
+// ── Header ──────────────────────────────────────────
+function renderHeader() {
+  const hdr = document.getElementById('header');
+  const stages = currentWorkgroup ? getStages(currentWorkgroup) : DEFAULT_STAGES;
+  const agents = currentWorkgroup ? (currentWorkgroup.agents || []) : [];
+  hdr.innerHTML = `
+    <div class="header-bar">
+      <div class="header-left">
+        <select id="wg-select">${workgroups.map(w => `<option value="${w.id}" ${currentWorkgroup && w.id===currentWorkgroup.id?'selected':''}>${esc(w.name)}</option>`).join('')}</select>
+      </div>
+      <div class="header-center">
+        <select id="agent-filter">
+          <option value="">All Agents</option>
+          <option value="__me__">My Tickets</option>
+          ${agents.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('')}
+        </select>
+        <div class="searchable-dropdown" id="loc-filter-dd">
+          <div class="dd-trigger" id="loc-filter-trigger">All Locations ▾</div>
+          <div class="dd-menu" id="loc-filter-menu">
+            <input type="text" class="dd-search" placeholder="Search locations..." id="loc-filter-search">
+            <div class="dd-option active" data-val="">All Locations</div>
+            <div class="dd-option" data-val="Headquarters">Headquarters</div>
+            <div class="dd-option" data-val="Remote">Remote</div>
+            <div class="dd-option" data-val="Global">Global</div>
+            ${locations.map(l => `<div class="dd-option" data-val="${esc(l.department_name)}">${esc(l.department_name)}</div>`).join('')}
+          </div>
+        </div>
+        <input type="text" class="search-input" id="search-input" placeholder="Search tickets...">
+      </div>
+      <div class="header-right">
+        <div class="user-label" id="user-label">
+          ${esc(currentUser)} <span class="role-badge">${currentRole}</span>
+          <div class="user-dropdown" id="user-dropdown" style="display:none">
+            ${users.map(u => `<div class="user-option ${u.username===currentUser?'active':''}" data-user="${esc(u.username)}">${esc(u.username)} <span style="font-size:10px;color:var(--text-muted)">${u.role}</span></div>`).join('')}
+          </div>
+        </div>
+        <div class="new-ticket-dropdown" id="new-ticket-dd">
+          <button class="btn btn-primary" id="new-ticket-btn">+ New Ticket</button>
+          <div class="ntd-menu" id="ntd-menu"></div>
+        </div>
+        <button class="btn btn-secondary" onclick="loadTickets()">↻</button>
+        ${currentRole === 'admin' ? '<button class="btn btn-secondary" onclick="openAdmin()">Admin</button>' : ''}
+      </div>
+    </div>
+  `;
+  // Workgroup select
+  document.getElementById('wg-select').addEventListener('change', e => {
+    currentWorkgroup = workgroups.find(w => w.id === e.target.value) || workgroups[0];
+    renderHeader();
+    loadTickets();
+  });
+  // Agent filter
+  document.getElementById('agent-filter').addEventListener('change', e => {
+    activeFilters.agent = e.target.value;
+    applyFilters();
+  });
+  // Location filter
+  const locTrigger = document.getElementById('loc-filter-trigger');
+  const locMenu = document.getElementById('loc-filter-menu');
+  locTrigger.addEventListener('click', e => { e.stopPropagation(); locMenu.classList.toggle('open'); });
+  locMenu.querySelectorAll('.dd-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      activeFilters.location = opt.dataset.val;
+      locTrigger.textContent = opt.dataset.val || 'All Locations';
+      locTrigger.textContent += ' ▾';
+      locMenu.classList.remove('open');
+      locMenu.querySelectorAll('.dd-option').forEach(o => o.classList.remove('active'));
+      opt.classList.add('active');
+      applyFilters();
+    });
+  });
+  const locSearch = document.getElementById('loc-filter-search');
+  locSearch.addEventListener('input', () => {
+    const q = locSearch.value.toLowerCase();
+    locMenu.querySelectorAll('.dd-option').forEach(o => {
+      o.style.display = o.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+  // Search
+  document.getElementById('search-input').addEventListener('input', e => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => { activeFilters.search = e.target.value; applyFilters(); }, 300);
+  });
+  // User switcher
+  const userLabel = document.getElementById('user-label');
+  const userDD = document.getElementById('user-dropdown');
+  userLabel.addEventListener('click', e => { e.stopPropagation(); userDD.style.display = userDD.style.display === 'none' ? 'block' : 'none'; });
+  userDD.querySelectorAll('.user-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      currentUser = opt.dataset.user;
+      localStorage.setItem('ticketing_user', currentUser);
+      const u = users.find(u => u.username === currentUser);
+      currentRole = u ? u.role : 'viewer';
+      userDD.style.display = 'none';
+      renderHeader();
+      loadTickets();
+    });
+  });
+  // New ticket dropdown
+  setupNewTicketDropdown();
+  // Close dropdowns on outside click
+  document.addEventListener('click', () => {
+    locMenu.classList.remove('open');
+    userDD.style.display = 'none';
+    const ntd = document.getElementById('ntd-menu');
+    if (ntd) ntd.classList.remove('open');
+  });
+}
+
+function setupNewTicketDropdown() {
+  const btn = document.getElementById('new-ticket-btn');
+  const menu = document.getElementById('ntd-menu');
+  if (!currentWorkgroup) return;
+  const wgForms = forms.filter(f => f.workgroup_id === currentWorkgroup.id);
+  const urlForms = currentWorkgroup.url_forms ? currentWorkgroup.url_forms.split(';').filter(Boolean).map(s => { const [n,u] = s.split(','); return {name:n,url:u}; }) : [];
+  const urlOnly = currentWorkgroup.url_ticket_only ? currentWorkgroup.url_ticket_only.split(';').filter(Boolean).map(s => { const [n,u] = s.split(','); return {name:n,url:u}; }) : [];
+
+  if (wgForms.length === 0 && urlForms.length === 0 && urlOnly.length === 0) {
+    btn.addEventListener('click', e => { e.stopPropagation(); openNewTicketModal(); });
+    return;
+  }
+  let items = '<div class="ntd-option" data-action="standard">New Ticket (Standard)</div>';
+  wgForms.forEach(f => { items += `<div class="ntd-option" data-action="form" data-id="${f.id}">${esc(f.title)}</div>`; });
+  urlForms.forEach(uf => { items += `<div class="ntd-option" data-action="urlform" data-url="${esc(uf.url)}">${esc(uf.name)} (+ ticket)</div>`; });
+  urlOnly.forEach(uo => { items += `<div class="ntd-option" data-action="urlonly" data-url="${esc(uo.url)}">${esc(uo.name)}</div>`; });
+  menu.innerHTML = items;
+  btn.addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('open'); });
+  menu.querySelectorAll('.ntd-option').forEach(opt => {
+    opt.addEventListener('click', e => {
+      e.stopPropagation();
+      menu.classList.remove('open');
+      const action = opt.dataset.action;
+      if (action === 'standard') openNewTicketModal();
+      else if (action === 'form') openWizardModal(opt.dataset.id);
+      else if (action === 'urlform') { openNewTicketModal(); window.open(opt.dataset.url, '_blank'); }
+      else if (action === 'urlonly') window.open(opt.dataset.url, '_blank');
+    });
+  });
+}
+
+// ── Load Tickets ──────────────────────────────────
+async function loadTickets() {
+  if (!currentWorkgroup) return;
+  try {
+    const [tRes, fRes] = await Promise.all([
+      api(`/api/tickets?workgroup=${currentWorkgroup.id}&limit=500`),
+      api(`/api/forms?workgroup_id=${currentWorkgroup.id}`)
+    ]);
+    allTickets = tRes.data || [];
+    forms = fRes.data || [];
+    setupNewTicketDropdown();
+    renderKanban();
+  } catch (e) {
+    console.error('Load tickets error:', e);
+  }
+}
+
+// ── Kanban Board ──────────────────────────────────
+function renderKanban() {
+  const stages = getStages(currentWorkgroup);
+  const board = document.getElementById('kanban');
+  board.innerHTML = '';
+  board.className = 'kanban-board';
+
+  stages.forEach((stage, colIdx) => {
+    const col = document.createElement('div');
+    col.className = 'kanban-column';
+    col.dataset.stage = stage;
+
+    let stageTickets = allTickets.filter(t => t.status === stage);
+    const isLastCol = colIdx === stages.length - 1;
+    const isFirstTwo = colIdx < 2;
+
+    const myCount = stageTickets.filter(t => t.assignee && t.assignee.includes(currentUser)).length;
+
+    col.innerHTML = `<div class="column-header">
+      <h3>${esc(stage)}</h3>
+      <span class="column-badge count-badge">${stageTickets.length}</span>
+      ${myCount > 0 ? `<span class="mine-badge">Mine: ${myCount}</span>` : ''}
+    </div>`;
+
+    const cardsDiv = document.createElement('div');
+    cardsDiv.className = 'column-cards';
+    cardsDiv.dataset.stage = stage;
+
+    // Queue position card
+    if (isFirstTwo) {
+      const queueCount = stageTickets.filter(t => !canViewTicket(t)).length;
+      if (queueCount > 0 && currentRole === 'viewer') {
+        const qc = document.createElement('div');
+        qc.className = 'queue-card';
+        qc.textContent = `${queueCount} ticket${queueCount>1?'s':''} ahead`;
+        cardsDiv.appendChild(qc);
+      }
+    }
+
+    // Sort and split for last column
+    if (isLastCol) {
+      const now = Date.now();
+      const weekAgo = now - 7*24*60*60*1000;
+      const recent = stageTickets.filter(t => new Date(t.updated_at).getTime() >= weekAgo);
+      const older = stageTickets.filter(t => new Date(t.updated_at).getTime() < weekAgo);
+
+      recent.forEach(t => cardsDiv.appendChild(createTicketCard(t)));
+
+      if (older.length > 0) {
+        const divider = document.createElement('div');
+        divider.className = 'column-divider';
+        divider.textContent = `${older.length} older ticket${older.length>1?'s':''}`;
+        cardsDiv.appendChild(divider);
+
+        const olderContainer = document.createElement('div');
+        olderContainer.style.display = 'none';
+        olderContainer.id = `older-${stage}`;
+        older.forEach(t => olderContainer.appendChild(createTicketCard(t)));
+        cardsDiv.appendChild(olderContainer);
+
+        const loadBtn = document.createElement('button');
+        loadBtn.className = 'load-more-btn';
+        loadBtn.textContent = 'Load older tickets';
+        loadBtn.addEventListener('click', () => {
+          olderContainer.style.display = olderContainer.style.display === 'none' ? 'block' : 'none';
+          loadBtn.textContent = olderContainer.style.display === 'none' ? 'Load older tickets' : 'Hide older tickets';
+        });
+        cardsDiv.appendChild(loadBtn);
+      }
+    } else {
+      stageTickets.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+      stageTickets.forEach(t => cardsDiv.appendChild(createTicketCard(t)));
+    }
+
+    if (stageTickets.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'column-empty';
+      empty.textContent = 'No tickets';
+      cardsDiv.appendChild(empty);
+    }
+
+    // Drag-and-drop targets
+    cardsDiv.addEventListener('dragover', e => { e.preventDefault(); cardsDiv.classList.add('drop-zone'); });
+    cardsDiv.addEventListener('dragleave', () => cardsDiv.classList.remove('drop-zone'));
+    cardsDiv.addEventListener('drop', async e => {
+      e.preventDefault();
+      cardsDiv.classList.remove('drop-zone');
+      const ticketId = e.dataTransfer.getData('text/plain');
+      if (!ticketId) return;
+      try {
+        await api(`/api/tickets/${ticketId}`, { method: 'PATCH', body: { status: stage } });
+        await loadTickets();
+      } catch (err) { alert('Failed to update status: ' + err.message); }
+    });
+
+    col.appendChild(cardsDiv);
+    board.appendChild(col);
+  });
+
+  applyFilters();
+}
+
+function createTicketCard(ticket) {
+  const card = document.createElement('div');
+  card.className = 'ticket-card';
+  card.dataset.id = ticket.id;
+  card.dataset.status = ticket.status;
+  card.dataset.assignee = ticket.assignee || '';
+  card.dataset.location = ticket.location || '';
+  card.dataset.submitter = ticket.submitter || '';
+  card.dataset.title = ticket.title || '';
+  card.dataset.category = ticket.category || '';
+  card.dataset.description = ticket.description || '';
+
+  const canView = canViewTicket(ticket);
+  const canDrag = currentRole === 'admin' || currentRole === 'agent';
+  card.dataset.canDrag = canDrag && canView ? 'true' : 'false';
+
+  if (!canView) {
+    card.classList.add('restricted');
+    card.innerHTML = `
+      <div class="tc-title">Private ticket</div>
+      <div class="tc-meta"><span>#${ticket.ticket_number || ticket.id}</span><span>${fmtDate(ticket.created_at)}</span></div>
+    `;
+    return card;
+  }
+
+  card.innerHTML = `
+    <div class="tc-title">${esc(ticket.title)}</div>
+    <div class="tc-meta"><span>#${ticket.ticket_number || ticket.id}</span><span>${fmtDate(ticket.created_at)}</span></div>
+    ${ticket.assignee ? `<div class="tc-detail">Assignee: ${esc(ticket.assignee)}</div>` : ''}
+    <div class="tc-detail">Submitted by: ${esc(ticket.submitter)}</div>
+    ${ticket.location ? `<div class="tc-detail">Location: ${esc(ticket.location)}</div>` : ''}
+  `;
+
+  // Click vs drag
+  let mouseDownTimer = null;
+  let isDragging = false;
+
+  card.addEventListener('mousedown', e => {
+    isDragging = false;
+    mouseDownTimer = setTimeout(() => {
+      if (card.dataset.canDrag === 'true') {
+        isDragging = true;
+        card.draggable = true;
+      }
+    }, 150);
+  });
+
+  card.addEventListener('mouseup', e => {
+    clearTimeout(mouseDownTimer);
+    if (!isDragging) {
+      openTicketModal(ticket.id);
+    }
+    isDragging = false;
+    card.draggable = false;
+  });
+
+  card.addEventListener('dragstart', e => {
+    e.dataTransfer.setData('text/plain', ticket.id.toString());
+    card.classList.add('dragging');
+  });
+
+  card.addEventListener('dragend', () => {
+    card.classList.remove('dragging');
+    card.draggable = false;
+  });
+
+  return card;
+}
+
+// ── Filters ──────────────────────────────────────
+function applyFilters() {
+  const cards = document.querySelectorAll('.ticket-card');
+  const q = (activeFilters.search || '').toLowerCase();
+  const agentFilter = activeFilters.agent;
+  const locFilter = activeFilters.location;
+
+  cards.forEach(card => {
+    let visible = true;
+    if (agentFilter) {
+      const assignee = card.dataset.assignee || '';
+      if (agentFilter === '__me__') {
+        if (!assignee.includes(currentUser)) visible = false;
+      } else {
+        if (!assignee.includes(agentFilter)) visible = false;
+      }
+    }
+    if (locFilter && visible) {
+      if ((card.dataset.location || '') !== locFilter) visible = false;
+    }
+    if (q && visible) {
+      const searchFields = [card.dataset.title, card.dataset.id, card.dataset.submitter, card.dataset.assignee, card.dataset.description, card.dataset.category, card.dataset.status, card.dataset.location].join(' ').toLowerCase();
+      if (!searchFields.includes(q)) visible = false;
+    }
+    card.style.display = visible ? '' : 'none';
+  });
+
+  // Update column counts and empty messages
+  document.querySelectorAll('.kanban-column').forEach(col => {
+    const cardsDiv = col.querySelector('.column-cards');
+    const visibleCards = cardsDiv.querySelectorAll('.ticket-card:not([style*="display: none"])');
+    const badge = col.querySelector('.count-badge');
+    if (badge) badge.textContent = visibleCards.length;
+
+    let emptyMsg = cardsDiv.querySelector('.filter-empty');
+    if (visibleCards.length === 0 && q) {
+      if (!emptyMsg) {
+        emptyMsg = document.createElement('div');
+        emptyMsg.className = 'column-empty filter-empty';
+        emptyMsg.textContent = 'No tickets match your search';
+        cardsDiv.appendChild(emptyMsg);
+      }
+    } else if (emptyMsg) {
+      emptyMsg.remove();
+    }
+  });
+}
+
+// ── Ticket Detail Modal ──────────────────────────
+async function openTicketModal(ticketId) {
+  try {
+    const res = await api(`/api/tickets/${ticketId}`);
+    const ticket = res.data;
+    if (ticket.restricted) { alert('You do not have permission to view this ticket.'); return; }
+    showTicketModal(ticket);
+  } catch (e) { alert('Failed to load ticket: ' + e.message); }
+}
+
+function showTicketModal(ticket) {
+  const overlay = document.getElementById('modal-overlay');
+  overlay.style.display = 'flex';
+  overlay.className = 'modal-overlay';
+
+  const stages = ticket.workgroup_stages || (currentWorkgroup ? getStages(currentWorkgroup) : DEFAULT_STAGES);
+  const agents = ticket.workgroup_agents || (currentWorkgroup ? currentWorkgroup.agents || [] : []);
+  const isStaff = currentRole === 'admin' || currentRole === 'agent';
+  const layoutKey = 'layout_' + ticket.id;
+  const savedLayout = localStorage.getItem(layoutKey) || 'detail';
+
+  const assigneeList = ticket.assignee ? ticket.assignee.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  overlay.innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <h2>${esc(ticket.title)}</h2>
+        <div class="modal-subtitle">
+          <span>#${ticket.ticket_number || ticket.id}</span>
+          ${ticket.category ? `<span>• ${esc(ticket.category)}</span>` : ''}
+          <span>• by ${esc(ticket.submitter)}</span>
+          <span>• ${fmtDate(ticket.created_at)}</span>
+        </div>
+        <div class="modal-header-row">
+          ${isStaff ? `<div style="position:relative;display:inline-block" id="status-container">
+            <span class="status-pill" id="status-pill">${esc(ticket.status)} ▾</span>
+            <div class="status-popup" id="status-popup" style="display:none">
+              ${stages.map(s => `<div class="status-option ${s===ticket.status?'active':''}" data-status="${esc(s)}">${esc(s)}</div>`).join('')}
+            </div>
+          </div>` : `<span class="tag">${esc(ticket.status)}</span>`}
+          <span style="margin-left:8px">Assignees:</span>
+          <span id="assignee-tags">
+            ${assigneeList.map(a => `<span class="tag">${esc(a)} ${isStaff?`<span class="tag-remove" data-agent="${esc(a)}">×</span>`:''}</span>`).join('')}
+            ${isStaff?`<span class="tag" id="add-assignee-tag" style="cursor:pointer;background:rgba(255,255,255,.1)">+ Add</span>`:''}
+          </span>
+          ${ticket.location ? `<span class="tag">📍 ${esc(ticket.location)}</span>` : ''}
+          ${isStaff && workgroups.length > 1 ? `<select id="transfer-select" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:12px;color:#fff;padding:3px 8px;font-size:11px">
+            <option value="">Transfer...</option>
+            ${workgroups.filter(w => w.id !== ticket.workgroup_id).map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}
+          </select>` : ''}
+        </div>
+        <button class="close-btn" id="modal-close">×</button>
+      </div>
+      <div class="modal-body ${savedLayout==='chat'?'chat-heavy':''}" id="modal-body">
+        <div class="modal-left" id="modal-left" style="position:relative">
+          <div class="scroll-indicator" id="scroll-indicator">
+            <div class="scroll-dot active" data-pos="top"></div>
+            <div class="scroll-dot" data-pos="mid"></div>
+            <div class="scroll-dot" data-pos="bot"></div>
+          </div>
+          <div style="padding-left:20px">
+            <div class="section-title">Description</div>
+            <div class="description-content">${parseMd(ticket.description)}</div>
+
+            <div class="section-title">Attachments
+              ${isStaff || ticket.submitter === currentUser ? '<button class="btn btn-sm btn-secondary" id="add-attach-btn" style="margin-left:8px">Add</button>' : ''}
+            </div>
+            <div id="pending-uploads"></div>
+            <div id="upload-actions" style="display:none;margin:8px 0">
+              <button class="btn btn-sm btn-success" id="submit-uploads">Submit</button>
+            </div>
+            <div id="upload-msg"></div>
+            <div class="attachment-grid" id="attachment-grid">
+              ${(ticket.attachments||[]).map(a => isImage(a.mimetype) ?
+                `<div class="attachment-thumb" data-url="${a.url}" data-name="${esc(a.filename)}"><img src="${a.url}" alt="${esc(a.filename)}" loading="lazy"></div>` :
+                `<div class="attachment-file" data-url="${a.url}"><div class="file-icon">📄</div>${esc(a.filename)}<br><span style="font-size:10px">${fmtSize(a.size_bytes||0)}</span></div>`
+              ).join('')}
+            </div>
+
+            ${isStaff ? `
+              <div class="section-title">Notes <span style="font-size:12px;color:var(--text-muted)">(${(ticket.notes||[]).length})</span></div>
+              <div class="notes-grid" id="notes-grid">
+                ${(ticket.notes||[]).map((n,i) => `<div class="sticky-note ${i%2===0?'yellow':'blue'}"><div>${esc(n.note)}</div><div class="note-footer">${esc(n.author)} — ${fmtDate(n.created_at)}</div></div>`).join('')}
+              </div>
+              <div style="margin-top:12px">
+                <textarea id="note-input" class="chat-textarea" placeholder="Add an internal note..." style="min-height:50px;width:100%"></textarea>
+                <button class="btn btn-sm btn-secondary" id="add-note-btn" style="margin-top:4px">Add Note</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+        <div class="modal-right">
+          <div style="position:relative;width:0;flex-shrink:0">
+            <button class="layout-toggle" id="layout-toggle" title="Toggle layout">⇔</button>
+          </div>
+          <div class="chat-container" id="chat-container"></div>
+          <div class="chat-input-area">
+            <div class="paste-preview" id="paste-preview"></div>
+            <div class="chat-input-row">
+              <textarea class="chat-textarea" id="comment-input" placeholder="Type a message..." rows="1"></textarea>
+              <button class="send-btn" id="send-comment">➤</button>
+            </div>
+            <div class="char-counter" id="char-counter">1000</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const ticketId = ticket.id;
+  let pastedImages = [];
+
+  // Close
+  document.getElementById('modal-close').addEventListener('click', closeTicketModal);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeTicketModal(); });
+
+  // Status change
+  if (isStaff) {
+    const pill = document.getElementById('status-pill');
+    const popup = document.getElementById('status-popup');
+    if (pill) {
+      pill.addEventListener('click', e => { e.stopPropagation(); popup.style.display = popup.style.display === 'none' ? 'block' : 'none'; });
+      popup.querySelectorAll('.status-option').forEach(opt => {
+        opt.addEventListener('click', async () => {
+          try {
+            await api(`/api/tickets/${ticketId}`, { method: 'PATCH', body: { status: opt.dataset.status } });
+            popup.style.display = 'none';
+            ticket.status = opt.dataset.status;
+            pill.textContent = opt.dataset.status + ' ▾';
+            popup.querySelectorAll('.status-option').forEach(o => o.classList.remove('active'));
+            opt.classList.add('active');
+            loadTickets();
+          } catch (err) { alert('Failed to change status: ' + err.message); }
+        });
+      });
+    }
+  }
+
+  // Assignee management
+  if (isStaff) {
+    document.querySelectorAll('.tag-remove[data-agent]').forEach(btn => {
+      btn.addEventListener('click', async e => {
+        e.stopPropagation();
+        const agent = btn.dataset.agent;
+        const newAssignees = assigneeList.filter(a => a !== agent).join(', ');
+        try {
+          await api(`/api/tickets/${ticketId}`, { method: 'PATCH', body: { assignee: newAssignees } });
+          openTicketModal(ticketId);
+        } catch (err) { alert('Failed: ' + err.message); }
+      });
+    });
+    const addTag = document.getElementById('add-assignee-tag');
+    if (addTag) {
+      addTag.addEventListener('click', e => {
+        e.stopPropagation();
+        const available = agents.filter(a => !assigneeList.includes(a));
+        if (available.length === 0) { alert('No more agents available'); return; }
+        const sel = prompt('Assign agent: ' + available.join(', '));
+        if (sel && agents.includes(sel.trim())) {
+          const newAssignees = [...assigneeList, sel.trim()].join(', ');
+          api(`/api/tickets/${ticketId}`, { method: 'PATCH', body: { assignee: newAssignees } }).then(() => openTicketModal(ticketId)).catch(err => alert(err.message));
+        }
+      });
+    }
+  }
+
+  // Transfer
+  const transferSel = document.getElementById('transfer-select');
+  if (transferSel) {
+    transferSel.addEventListener('change', () => {
+      if (!transferSel.value) return;
+      const targetWg = workgroups.find(w => w.id === transferSel.value);
+      showTransferPopup(ticketId, ticket.ticket_number, targetWg, transferSel);
+    });
+  }
+
+  // Layout toggle
+  document.getElementById('layout-toggle').addEventListener('click', () => {
+    const body = document.getElementById('modal-body');
+    const isChat = body.classList.toggle('chat-heavy');
+    localStorage.setItem(layoutKey, isChat ? 'chat' : 'detail');
+  });
+
+  // Scroll indicator
+  const leftPane = document.getElementById('modal-left');
+  leftPane.addEventListener('scroll', () => {
+    const pct = leftPane.scrollTop / (leftPane.scrollHeight - leftPane.clientHeight || 1);
+    document.querySelectorAll('.scroll-dot').forEach(d => d.classList.remove('active'));
+    if (pct < 0.33) document.querySelector('.scroll-dot[data-pos="top"]').classList.add('active');
+    else if (pct < 0.67) document.querySelector('.scroll-dot[data-pos="mid"]').classList.add('active');
+    else document.querySelector('.scroll-dot[data-pos="bot"]').classList.add('active');
+  });
+
+  // Attachments
+  const attachBtn = document.getElementById('add-attach-btn');
+  if (attachBtn) {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.multiple = true;
+    fileInput.style.display = 'none';
+    document.body.appendChild(fileInput);
+    let pendingFiles = [];
+    attachBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      pendingFiles.push(...Array.from(fileInput.files));
+      renderPendingUploads();
+      fileInput.value = '';
+    });
+    function renderPendingUploads() {
+      const c = document.getElementById('pending-uploads');
+      const a = document.getElementById('upload-actions');
+      c.innerHTML = pendingFiles.map((f,i) => `<div class="pending-upload">${esc(f.name)} (${fmtSize(f.size)}) <span class="remove-pending" data-idx="${i}">×</span></div>`).join('');
+      a.style.display = pendingFiles.length ? '' : 'none';
+      c.querySelectorAll('.remove-pending').forEach(btn => {
+        btn.addEventListener('click', () => { pendingFiles.splice(parseInt(btn.dataset.idx), 1); renderPendingUploads(); });
+      });
+    }
+    document.getElementById('submit-uploads').addEventListener('click', async () => {
+      const fd = new FormData();
+      pendingFiles.forEach(f => fd.append('attachments', f));
+      try {
+        await api(`/api/tickets/${ticketId}/attachments`, { method: 'POST', body: fd, headers: { 'X-User': currentUser } });
+        document.getElementById('upload-msg').innerHTML = '<div class="inline-msg success">Files attached successfully!</div>';
+        pendingFiles = [];
+        renderPendingUploads();
+        const attRes = await api(`/api/tickets/${ticketId}/attachments`);
+        refreshAttachmentGrid(attRes.data);
+        setTimeout(() => { document.getElementById('upload-msg').innerHTML = ''; }, 3000);
+      } catch (err) { document.getElementById('upload-msg').innerHTML = `<div class="inline-msg error">${esc(err.message)}</div>`; }
+    });
+  }
+
+  function refreshAttachmentGrid(atts) {
+    const grid = document.getElementById('attachment-grid');
+    grid.innerHTML = atts.map(a => isImage(a.mimetype) ?
+      `<div class="attachment-thumb" data-url="${a.url}" data-name="${esc(a.filename)}"><img src="${a.url}" alt="${esc(a.filename)}" loading="lazy"></div>` :
+      `<div class="attachment-file" data-url="${a.url}"><div class="file-icon">📄</div>${esc(a.filename)}<br><span style="font-size:10px">${fmtSize(a.size_bytes||0)}</span></div>`
+    ).join('');
+    bindAttachmentClicks();
+  }
+
+  function bindAttachmentClicks() {
+    document.querySelectorAll('.attachment-thumb').forEach(el => {
+      el.addEventListener('click', () => {
+        const images = Array.from(document.querySelectorAll('.attachment-thumb')).map(t => ({ url: t.dataset.url, name: t.dataset.name }));
+        const idx = images.findIndex(i => i.url === el.dataset.url);
+        openLightbox(images, idx >= 0 ? idx : 0);
+      });
+    });
+    document.querySelectorAll('.attachment-file').forEach(el => {
+      el.addEventListener('click', () => window.open(el.dataset.url, '_blank'));
+    });
+  }
+  bindAttachmentClicks();
+
+  // Notes
+  if (isStaff) {
+    document.getElementById('add-note-btn').addEventListener('click', async () => {
+      const inp = document.getElementById('note-input');
+      const text = inp.value.trim();
+      if (!text) return;
+      try {
+        const res = await api(`/api/tickets/${ticketId}/notes`, { method: 'POST', body: { author: currentUser, note: text } });
+        const n = res.data;
+        const grid = document.getElementById('notes-grid');
+        const count = grid.children.length;
+        grid.insertAdjacentHTML('beforeend', `<div class="sticky-note ${count%2===0?'yellow':'blue'}"><div>${esc(n.note)}</div><div class="note-footer">${esc(n.author)} — ${fmtDate(n.created_at)}</div></div>`);
+        inp.value = '';
+      } catch (err) { alert('Failed: ' + err.message); }
+    });
+  }
+
+  // Chat / Comments
+  let allComments = ticket.comments || [];
+  let commentImages = (ticket.attachments || []).filter(a => a.is_comment_image && isImage(a.mimetype));
+  let userScrolled = false;
+
+  function renderComments() {
+    const container = document.getElementById('chat-container');
+    container.innerHTML = '';
+    allComments.forEach(c => {
+      const isSubmitter = c.author === ticket.submitter;
+      const bubble = document.createElement('div');
+      bubble.className = `chat-bubble ${isSubmitter ? 'right' : 'left'}`;
+      const color = getAvatarColor(c.author);
+      let imageHtml = '';
+      const commentTime = new Date(c.created_at).getTime();
+      const matchedImages = commentImages.filter(img => {
+        if (img.uploaded_by !== c.author) return false;
+        const imgTime = new Date(img.created_at).getTime();
+        return Math.abs(imgTime - commentTime) < 120000;
+      });
+      matchedImages.forEach(img => {
+        imageHtml += `<img class="chat-image" src="${img.url}" alt="${esc(img.filename)}" data-url="${img.url}">`;
+      });
+      bubble.innerHTML = `
+        <div class="chat-avatar" style="background:${color}">${getInitials(c.author)}</div>
+        <div>
+          <div class="chat-author">${esc(c.author)}</div>
+          <div class="chat-content">${esc(c.body)}${imageHtml}</div>
+          <div class="chat-time">${fmtDate(c.created_at)}</div>
+        </div>
+      `;
+      container.appendChild(bubble);
+    });
+
+    // Standalone comment images (no matching comment)
+    const matchedIds = new Set();
+    allComments.forEach(c => {
+      const ct = new Date(c.created_at).getTime();
+      commentImages.forEach(img => {
+        if (img.uploaded_by === c.author && Math.abs(new Date(img.created_at).getTime() - ct) < 120000) matchedIds.add(img.id);
+      });
+    });
+    commentImages.filter(img => !matchedIds.has(img.id)).forEach(img => {
+      const bubble = document.createElement('div');
+      bubble.className = 'chat-bubble left';
+      const color = getAvatarColor(img.uploaded_by || 'unknown');
+      bubble.innerHTML = `
+        <div class="chat-avatar" style="background:${color}">${getInitials(img.uploaded_by||'?')}</div>
+        <div>
+          <div class="chat-author">${esc(img.uploaded_by)}</div>
+          <div class="chat-content"><img class="chat-image" src="${img.url}" alt="${esc(img.filename)}" data-url="${img.url}"></div>
+          <div class="chat-time">${fmtDate(img.created_at)}</div>
+        </div>
+      `;
+      container.appendChild(bubble);
+    });
+
+    // Click images in chat to open lightbox
+    container.querySelectorAll('.chat-image').forEach(img => {
+      img.addEventListener('click', () => openLightbox([{ url: img.dataset.url, name: img.alt }], 0));
+    });
+
+    if (!userScrolled) container.scrollTop = container.scrollHeight;
+  }
+  renderComments();
+
+  const chatContainer = document.getElementById('chat-container');
+  chatContainer.addEventListener('scroll', () => {
+    const atBottom = chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight < 50;
+    userScrolled = !atBottom;
+  });
+
+  // Comment polling
+  async function pollComments() {
+    try {
+      const [cRes, aRes] = await Promise.all([
+        api(`/api/tickets/${ticketId}/comments`),
+        api(`/api/tickets/${ticketId}/attachments`)
+      ]);
+      const newComments = cRes.data || [];
+      commentImages = (aRes.data || []).filter(a => a.is_comment_image && isImage(a.mimetype));
+      if (newComments.length !== allComments.length) {
+        allComments = newComments;
+        renderComments();
+      }
+    } catch (e) { /* silent retry */ }
+  }
+  commentPollTimer = setInterval(pollComments, 5000);
+
+  // Comment input
+  const commentInput = document.getElementById('comment-input');
+  const charCounter = document.getElementById('char-counter');
+  commentInput.addEventListener('input', () => {
+    commentInput.style.height = 'auto';
+    commentInput.style.height = Math.min(commentInput.scrollHeight, 100) + 'px';
+    const remaining = 1000 - commentInput.value.length;
+    charCounter.textContent = remaining;
+    charCounter.className = 'char-counter' + (remaining < 0 ? ' over' : remaining < 100 ? ' warn' : '');
+  });
+  commentInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendComment(); }
+  });
+  document.getElementById('send-comment').addEventListener('click', sendComment);
+
+  async function sendComment() {
+    const text = commentInput.value.trim();
+    if (!text && pastedImages.length === 0) return;
+    // Upload pasted images first
+    if (pastedImages.length > 0) {
+      const fd = new FormData();
+      pastedImages.forEach(pi => fd.append('attachments', pi.file, pi.name));
+      fd.append('is_comment_image', 'true');
+      try {
+        await api(`/api/tickets/${ticketId}/attachments`, { method: 'POST', body: fd, headers: { 'X-User': currentUser } });
+      } catch (err) { console.error('Image upload failed:', err); }
+      pastedImages = [];
+      document.getElementById('paste-preview').innerHTML = '';
+    }
+    if (text) {
+      try {
+        const res = await api(`/api/tickets/${ticketId}/comments`, { method: 'POST', body: { author: currentUser, body: text } });
+        allComments.push(res.data);
+        renderComments();
+        commentInput.value = '';
+        commentInput.style.height = 'auto';
+        charCounter.textContent = '1000';
+        charCounter.className = 'char-counter';
+      } catch (err) { alert('Failed to send comment: ' + err.message); }
+    }
+  }
+
+  // Paste image
+  commentInput.addEventListener('paste', e => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        const ext = file.type.split('/')[1] || 'png';
+        const sanitized = currentUser.replace(/[^a-zA-Z0-9]/g, '');
+        const name = `comment_${sanitized}_${Date.now().toString(36)}${Math.random().toString(36).slice(2,5)}.${ext}`;
+        const url = URL.createObjectURL(file);
+        pastedImages.push({ file, name, url });
+        renderPastePreview();
+      }
+    }
+  });
+
+  function renderPastePreview() {
+    const pp = document.getElementById('paste-preview');
+    pp.innerHTML = pastedImages.map((pi, i) => `
+      <div class="paste-preview-item">
+        <img src="${pi.url}" alt="">
+        <span>${esc(pi.name)}</span>
+        <span class="remove-paste" data-idx="${i}">×</span>
+      </div>
+    `).join('');
+    pp.querySelectorAll('.remove-paste').forEach(btn => {
+      btn.addEventListener('click', () => { pastedImages.splice(parseInt(btn.dataset.idx), 1); renderPastePreview(); });
+    });
+  }
+}
+
+function closeTicketModal() {
+  if (commentPollTimer) { clearInterval(commentPollTimer); commentPollTimer = null; }
+  document.getElementById('modal-overlay').style.display = 'none';
+  document.getElementById('modal-overlay').innerHTML = '';
+}
+
+// ── Transfer Popup ──────────────────────────────
+function showTransferPopup(ticketId, ticketNum, targetWg, selectEl) {
+  const popup = document.createElement('div');
+  popup.className = 'transfer-popup';
+  popup.innerHTML = `
+    <div class="transfer-card">
+      <div class="warn-icon">⚠️</div>
+      <h3>Transfer Ticket?</h3>
+      <div class="transfer-detail">
+        <div>Ticket: <strong>#${esc(ticketNum || ticketId)}</strong></div>
+        <div>To: <strong>${esc(targetWg.name)}</strong></div>
+      </div>
+      <div class="transfer-actions">
+        <button class="btn btn-secondary" id="transfer-cancel">Cancel</button>
+        <button class="btn btn-danger" id="transfer-confirm">Transfer</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(popup);
+
+  document.getElementById('transfer-cancel').addEventListener('click', () => {
+    selectEl.value = '';
+    popup.remove();
+  });
+  document.getElementById('transfer-confirm').addEventListener('click', async () => {
+    try {
+      await api(`/api/tickets/${ticketId}/transfer`, { method: 'POST', body: { targetWorkgroup: targetWg.id } });
+      popup.remove();
+      closeTicketModal();
+      loadTickets();
+    } catch (err) { alert('Transfer failed: ' + err.message); popup.remove(); }
+  });
+}
+
+// ── Lightbox ────────────────────────────────────
+function openLightbox(images, startIdx) {
+  const lb = document.getElementById('lightbox-overlay');
+  lb.style.display = 'flex';
+  lb.className = 'lightbox-overlay';
+  let currentIdx = startIdx;
+  let zoom = 1;
+  let rotation = 0;
+  let panX = 0, panY = 0;
+  let isPanning = false, startX, startY;
+
+  function render() {
+    const img = images[currentIdx];
+    lb.innerHTML = `
+      <button class="lightbox-close" id="lb-close">×</button>
+      ${images.length > 1 ? `<div class="lightbox-counter">${currentIdx+1} / ${images.length}</div>` : ''}
+      <img class="lightbox-img" id="lb-img" src="${img.url}" style="transform:scale(${zoom}) rotate(${rotation}deg) translate(${panX}px,${panY}px)">
+      ${images.length > 1 ? '<button class="lightbox-nav prev" id="lb-prev">‹</button><button class="lightbox-nav next" id="lb-next">›</button>' : ''}
+      <div class="lightbox-controls">
+        <button id="lb-zin" title="Zoom in">+</button>
+        <button id="lb-zout" title="Zoom out">−</button>
+        <button id="lb-fit" title="Fit to screen">⊡</button>
+        <button id="lb-rl" title="Rotate left">↺</button>
+        <button id="lb-rr" title="Rotate right">↻</button>
+      </div>
+    `;
+
+    document.getElementById('lb-close').addEventListener('click', closeLightbox);
+    if (images.length > 1) {
+      document.getElementById('lb-prev').addEventListener('click', () => { currentIdx = (currentIdx - 1 + images.length) % images.length; resetTransform(); render(); });
+      document.getElementById('lb-next').addEventListener('click', () => { currentIdx = (currentIdx + 1) % images.length; resetTransform(); render(); });
+    }
+    document.getElementById('lb-zin').addEventListener('click', () => { zoom = Math.min(4, zoom * 1.25); updateTransform(); });
+    document.getElementById('lb-zout').addEventListener('click', () => { zoom = Math.max(0.25, zoom / 1.25); updateTransform(); });
+    document.getElementById('lb-fit').addEventListener('click', resetTransform);
+    document.getElementById('lb-rl').addEventListener('click', () => { rotation -= 90; updateTransform(); });
+    document.getElementById('lb-rr').addEventListener('click', () => { rotation += 90; updateTransform(); });
+
+    const imgEl = document.getElementById('lb-img');
+    imgEl.addEventListener('mousedown', e => { isPanning = true; startX = e.clientX - panX; startY = e.clientY - panY; e.preventDefault(); });
+    imgEl.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.min(4, Math.max(0.25, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); updateTransform(); });
+    // Touch pinch zoom
+    let lastTouchDist = 0;
+    imgEl.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) {
+        lastTouchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      } else if (e.touches.length === 1) {
+        isPanning = true; startX = e.touches[0].clientX - panX; startY = e.touches[0].clientY - panY;
+      }
+    });
+    imgEl.addEventListener('touchmove', e => {
+      if (e.touches.length === 2) {
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        zoom = Math.min(4, Math.max(0.25, zoom * (dist / lastTouchDist)));
+        lastTouchDist = dist;
+        updateTransform();
+        e.preventDefault();
+      } else if (e.touches.length === 1 && isPanning) {
+        panX = e.touches[0].clientX - startX; panY = e.touches[0].clientY - startY;
+        updateTransform(); e.preventDefault();
+      }
+    });
+  }
+
+  function updateTransform() {
+    const img = document.getElementById('lb-img');
+    if (img) img.style.transform = `scale(${zoom}) rotate(${rotation}deg) translate(${panX}px,${panY}px)`;
+  }
+  function resetTransform() { zoom = 1; rotation = 0; panX = 0; panY = 0; updateTransform(); }
+  function closeLightbox() { lb.style.display = 'none'; lb.innerHTML = ''; document.removeEventListener('keydown', kbHandler); document.removeEventListener('mousemove', mouseMove); document.removeEventListener('mouseup', mouseUp); }
+
+  function mouseMove(e) { if (isPanning) { panX = e.clientX - startX; panY = e.clientY - startY; updateTransform(); } }
+  function mouseUp() { isPanning = false; }
+  document.addEventListener('mousemove', mouseMove);
+  document.addEventListener('mouseup', mouseUp);
+
+  function kbHandler(e) {
+    if (lb.style.display === 'none') return;
+    if (e.key === 'Escape') closeLightbox();
+    else if (e.key === 'ArrowLeft' && images.length > 1) { currentIdx = (currentIdx - 1 + images.length) % images.length; resetTransform(); render(); }
+    else if (e.key === 'ArrowRight' && images.length > 1) { currentIdx = (currentIdx + 1) % images.length; resetTransform(); render(); }
+    else if (e.key === '+' || e.key === '=') { zoom = Math.min(4, zoom * 1.25); updateTransform(); }
+    else if (e.key === '-') { zoom = Math.max(0.25, zoom / 1.25); updateTransform(); }
+    else if (e.key === '0') resetTransform();
+    else if (e.key === 'r' || e.key === 'R') { rotation += e.shiftKey ? -90 : 90; updateTransform(); }
+  }
+  document.addEventListener('keydown', kbHandler);
+  lb.addEventListener('click', e => { if (e.target === lb) closeLightbox(); });
+
+  render();
+}
+
+// ── New Ticket Modal ────────────────────────────
+function openNewTicketModal() {
+  const overlay = document.getElementById('modal-overlay');
+  overlay.style.display = 'flex';
+  overlay.className = 'modal-overlay';
+  const wg = currentWorkgroup;
+  const types = wg.submission_types || [];
+  const cachedLoc = localStorage.getItem('newticket_location_' + currentUser) || '';
+
+  overlay.innerHTML = `
+    <div class="modal form-modal">
+      <div class="modal-header">
+        <h2>New Ticket</h2>
+        <div class="modal-subtitle">Submit a new ticket to ${esc(wg.name)}</div>
+        <button class="close-btn" onclick="document.getElementById('modal-overlay').style.display='none';document.getElementById('modal-overlay').innerHTML='';">×</button>
+      </div>
+      <div style="padding:20px;overflow-y:auto;max-height:70vh">
+        <div class="form-group">
+          <label>Workgroup</label>
+          <input type="text" value="${esc(wg.name)}" disabled>
+        </div>
+        <div class="form-group">
+          <label>Title *</label>
+          <input type="text" id="nt-title" maxlength="200" placeholder="Brief description of the issue">
+        </div>
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="nt-category">
+            <option value="">Select category...</option>
+            ${types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Location *</label>
+          <select id="nt-location">
+            <option value="">Select location...</option>
+            <option value="Headquarters" ${cachedLoc==='Headquarters'?'selected':''}>Headquarters</option>
+            <option value="Remote" ${cachedLoc==='Remote'?'selected':''}>Remote</option>
+            <option value="Global" ${cachedLoc==='Global'?'selected':''}>Global</option>
+            ${locations.map(l => `<option value="${esc(l.department_name)}" ${cachedLoc===l.department_name?'selected':''}>${esc(l.department_name)}</option>`).join('')}
+            <option value="__other__">Other (specify below)</option>
+          </select>
+          <input type="text" id="nt-location-other" style="display:none;margin-top:6px" placeholder="Enter location...">
+        </div>
+        <div class="form-group">
+          <label>Description *</label>
+          <textarea id="nt-description" placeholder="Detailed description..." rows="4"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Attachments</label>
+          <div class="drop-area" id="nt-drop-area">Click or drag files here</div>
+          <input type="file" id="nt-files" multiple style="display:none">
+          <div id="nt-pending"></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-secondary" onclick="document.getElementById('modal-overlay').style.display='none';document.getElementById('modal-overlay').innerHTML='';">Cancel</button>
+          <button class="btn btn-primary" id="nt-submit">Submit Ticket</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Location other toggle
+  const locSel = document.getElementById('nt-location');
+  const locOther = document.getElementById('nt-location-other');
+  locSel.addEventListener('change', () => {
+    locOther.style.display = locSel.value === '__other__' ? '' : 'none';
+  });
+
+  // File handling
+  let pendingFiles = [];
+  const dropArea = document.getElementById('nt-drop-area');
+  const fileInput = document.getElementById('nt-files');
+  dropArea.addEventListener('click', () => fileInput.click());
+  dropArea.addEventListener('dragover', e => { e.preventDefault(); dropArea.classList.add('dragover'); });
+  dropArea.addEventListener('dragleave', () => dropArea.classList.remove('dragover'));
+  dropArea.addEventListener('drop', e => { e.preventDefault(); dropArea.classList.remove('dragover'); pendingFiles.push(...Array.from(e.dataTransfer.files)); renderNtPending(); });
+  fileInput.addEventListener('change', () => { pendingFiles.push(...Array.from(fileInput.files)); renderNtPending(); fileInput.value = ''; });
+
+  function renderNtPending() {
+    document.getElementById('nt-pending').innerHTML = pendingFiles.map((f,i) => `<div class="pending-upload">${esc(f.name)} (${fmtSize(f.size)}) <span class="remove-pending" data-idx="${i}">×</span></div>`).join('');
+    document.querySelectorAll('#nt-pending .remove-pending').forEach(btn => {
+      btn.addEventListener('click', () => { pendingFiles.splice(parseInt(btn.dataset.idx), 1); renderNtPending(); });
+    });
+  }
+
+  // Submit
+  document.getElementById('nt-submit').addEventListener('click', async () => {
+    const title = document.getElementById('nt-title').value.trim();
+    const category = document.getElementById('nt-category').value;
+    const location = locSel.value === '__other__' ? locOther.value.trim() : locSel.value;
+    const description = document.getElementById('nt-description').value.trim();
+
+    if (!title || !category || !location || !description) { alert('Please fill in all required fields.'); return; }
+
+    localStorage.setItem('newticket_location_' + currentUser, location);
+
+    const fd = new FormData();
+    fd.append('title', title);
+    fd.append('description', description);
+    fd.append('submitter', currentUser);
+    fd.append('workgroup_id', wg.id);
+    fd.append('category', category);
+    fd.append('location', location);
+    pendingFiles.forEach(f => fd.append('attachments', f));
+
+    try {
+      await fetch('/api/tickets', { method: 'POST', headers: { 'X-User': currentUser }, body: fd });
+      overlay.style.display = 'none';
+      overlay.innerHTML = '';
+      loadTickets();
+    } catch (err) { alert('Failed to create ticket: ' + err.message); }
+  });
+}
+
+// ── Submission Form Wizard ──────────────────────
+async function openWizardModal(formId) {
+  try {
+    const res = await api(`/api/forms/${formId}`);
+    const form = res.data;
+    showWizard(form);
+  } catch (e) { alert('Failed to load form: ' + e.message); }
+}
+
+function showWizard(form) {
+  const overlay = document.getElementById('modal-overlay');
+  overlay.style.display = 'flex';
+  overlay.className = 'modal-overlay';
+
+  // Parse form content
+  const questions = [];
+  const lines = form.content.split('\n');
+  let currentQ = null;
+  for (const line of lines) {
+    const qMatch = line.match(/^## Q\d+:\s*(.+?)\s*\[(\w+)\]\s*(\[required\])?/);
+    if (qMatch) {
+      if (currentQ) questions.push(currentQ);
+      currentQ = { label: qMatch[1].trim(), type: qMatch[2], required: !!qMatch[3], options: [], answer: null };
+    } else if (currentQ && line.match(/^- \[ \]\s+(.+)/)) {
+      const opt = line.match(/^- \[ \]\s+(.+)/)[1];
+      const isOther = opt.match(/^Other:\s*_+/);
+      currentQ.options.push({ label: isOther ? 'Other' : opt, isOther: !!isOther, otherValue: '' });
+    }
+  }
+  if (currentQ) questions.push(currentQ);
+
+  let step = 0;
+  const totalSteps = questions.length;
+
+  function renderStep() {
+    const isReview = step === totalSteps;
+    const pct = ((step) / totalSteps) * 100;
+
+    let body = '';
+    if (isReview) {
+      body = `<div class="wizard-step-label">Review your answers</div>
+        <div class="wizard-review">
+          ${questions.map((q,i) => {
+            let ans = q.answer;
+            if (Array.isArray(ans)) ans = ans.join(', ');
+            return `<div class="review-item"><div class="review-q">Q${i+1}: ${esc(q.label)}</div><div class="review-a">${esc(ans || '(not answered)')}</div></div>`;
+          }).join('')}
+        </div>
+        <div class="form-group"><label>Category</label>
+          <select id="wiz-category">${(currentWorkgroup.submission_types||[]).map(t=>`<option>${esc(t)}</option>`).join('')}</select>
+        </div>
+        <div class="form-group"><label>Location</label>
+          <select id="wiz-location">
+            <option value="Headquarters">Headquarters</option><option value="Remote">Remote</option>
+            ${locations.map(l=>`<option value="${esc(l.department_name)}">${esc(l.department_name)}</option>`).join('')}
+          </select>
+        </div>`;
+    } else {
+      const q = questions[step];
+      body = `<div class="wizard-step-label">Question ${step+1} of ${totalSteps} ${q.required?'<span style="color:var(--accent-red)">*</span>':''}</div>
+        <div class="wizard-question">${esc(q.label)}</div>`;
+      if (q.type === 'text') {
+        body += `<textarea class="chat-textarea" id="wiz-text" style="min-height:80px;width:100%">${esc(q.answer || '')}</textarea>`;
+      } else if (q.type === 'single') {
+        body += q.options.map((o,i) => `<div class="wizard-option ${q.answer===o.label || (o.isOther && q.answer && q.answer.startsWith('Other:'))?'selected':''}" data-idx="${i}">
+          <input type="radio" name="wiz-radio" ${q.answer===o.label || (o.isOther && q.answer && q.answer.startsWith('Other:'))?'checked':''}>
+          ${o.isOther ? `Other: <input type="text" class="wizard-other-input" id="wiz-other-${i}" value="${esc(o.otherValue || (q.answer && q.answer.startsWith('Other:')?q.answer.slice(7):''))}">` : esc(o.label)}
+        </div>`).join('');
+      } else if (q.type === 'multiple') {
+        const selected = Array.isArray(q.answer) ? q.answer : [];
+        body += q.options.map((o,i) => `<div class="wizard-option ${selected.includes(o.label) || (o.isOther && selected.some(s=>s.startsWith('Other:')))?'selected':''}" data-idx="${i}">
+          <input type="checkbox" ${selected.includes(o.label) || (o.isOther && selected.some(s=>s.startsWith('Other:')))?'checked':''}>
+          ${o.isOther ? `Other: <input type="text" class="wizard-other-input" id="wiz-other-${i}" value="${esc(o.otherValue || '')}">` : esc(o.label)}
+        </div>`).join('');
+      }
+    }
+
+    overlay.innerHTML = `
+      <div class="modal wizard-modal">
+        <div class="modal-header">
+          <h2>${esc(form.title)}</h2>
+          <button class="close-btn" onclick="document.getElementById('modal-overlay').style.display='none';document.getElementById('modal-overlay').innerHTML='';">×</button>
+        </div>
+        <div style="padding:20px;overflow-y:auto;max-height:70vh">
+          <div class="wizard-progress"><div class="wizard-progress-bar" style="width:${pct}%"></div></div>
+          ${body}
+          <div class="wizard-nav">
+            ${step > 0 ? '<button class="btn btn-secondary" id="wiz-back">Back</button>' : '<div></div>'}
+            ${isReview ? '<button class="btn btn-primary" id="wiz-submit">Submit</button>' : `<button class="btn btn-primary" id="wiz-next">${step === totalSteps - 1 ? 'Review' : 'Next'}</button>`}
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Bind events
+    if (!isReview) {
+      const q = questions[step];
+      if (q.type === 'text') {
+        document.getElementById('wiz-text').addEventListener('input', e => { q.answer = e.target.value; });
+      } else if (q.type === 'single') {
+        document.querySelectorAll('.wizard-option').forEach(opt => {
+          opt.addEventListener('click', () => {
+            document.querySelectorAll('.wizard-option').forEach(o => o.classList.remove('selected'));
+            opt.classList.add('selected');
+            opt.querySelector('input[type=radio]').checked = true;
+            const idx = parseInt(opt.dataset.idx);
+            const o = q.options[idx];
+            if (o.isOther) {
+              const inp = document.getElementById('wiz-other-'+idx);
+              if (inp) { inp.focus(); q.answer = 'Other: ' + inp.value; }
+            } else {
+              q.answer = o.label;
+            }
+          });
+        });
+        document.querySelectorAll('.wizard-other-input').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = parseInt(inp.id.split('-').pop());
+            q.answer = 'Other: ' + inp.value;
+            q.options[idx].otherValue = inp.value;
+          });
+          inp.addEventListener('click', e => e.stopPropagation());
+        });
+      } else if (q.type === 'multiple') {
+        document.querySelectorAll('.wizard-option').forEach(opt => {
+          opt.addEventListener('click', () => {
+            opt.classList.toggle('selected');
+            const cb = opt.querySelector('input[type=checkbox]');
+            cb.checked = !cb.checked;
+            const selected = [];
+            document.querySelectorAll('.wizard-option').forEach((o,i) => {
+              if (o.classList.contains('selected')) {
+                const op = q.options[i];
+                if (op.isOther) {
+                  const inp = document.getElementById('wiz-other-'+i);
+                  selected.push('Other: ' + (inp ? inp.value : ''));
+                } else {
+                  selected.push(op.label);
+                }
+              }
+            });
+            q.answer = selected;
+          });
+        });
+        document.querySelectorAll('.wizard-other-input').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = parseInt(inp.id.split('-').pop());
+            q.options[idx].otherValue = inp.value;
+            // Refresh answer
+            const selected = [];
+            document.querySelectorAll('.wizard-option.selected').forEach((o,i) => {
+              const op = q.options[parseInt(o.dataset.idx)];
+              if (op.isOther) selected.push('Other: ' + inp.value);
+              else selected.push(op.label);
+            });
+            q.answer = selected;
+          });
+          inp.addEventListener('click', e => e.stopPropagation());
+        });
+      }
+    }
+
+    if (step > 0) {
+      document.getElementById('wiz-back').addEventListener('click', () => { step--; renderStep(); });
+    }
+    if (!isReview) {
+      document.getElementById('wiz-next').addEventListener('click', () => {
+        const q = questions[step];
+        if (q.required && (!q.answer || (Array.isArray(q.answer) && q.answer.length === 0))) {
+          alert('This question is required.'); return;
+        }
+        step++;
+        renderStep();
+      });
+    } else {
+      document.getElementById('wiz-submit').addEventListener('click', async () => {
+        const description = questions.map((q,i) => {
+          let ans = q.answer;
+          if (Array.isArray(ans)) ans = ans.join(', ');
+          return `**Q${i+1}: ${q.label}**\n${ans || '(not answered)'}`;
+        }).join('\n\n');
+        const category = document.getElementById('wiz-category').value;
+        const location = document.getElementById('wiz-location').value;
+        try {
+          await api('/api/tickets', {
+            method: 'POST',
+            body: { title: form.title + ' - ' + currentUser, description, submitter: currentUser, workgroup_id: form.workgroup_id, category, location }
+          });
+          overlay.style.display = 'none';
+          overlay.innerHTML = '';
+          loadTickets();
+        } catch (err) { alert('Failed to submit: ' + err.message); }
+      });
+    }
+  }
+
+  renderStep();
+}
+
+// ── Admin Panel ─────────────────────────────────
+function openAdmin() {
+  const overlay = document.createElement('div');
+  overlay.className = 'admin-overlay';
+  overlay.id = 'admin-overlay';
+
+  const wg = currentWorkgroup;
+  const stagesStr = (wg.stages || []).join(', ');
+  const agentsStr = (wg.agents || []).join(', ');
+  const typesStr = (wg.submission_types || []).join(', ');
+
+  overlay.innerHTML = `
+    <div class="admin-sidebar" id="admin-sidebar" style="position:relative">
+      <div class="sidebar-title">Admin Panel</div>
+      <div class="sidebar-item active" data-tab="workgroup">Workgroup Settings</div>
+      <div class="sidebar-item" data-tab="forms">Forms</div>
+      <div class="sidebar-item" style="margin-top:auto;border-top:1px solid rgba(255,255,255,.2);padding-top:12px" id="admin-close-btn">← Close</div>
+      <button class="sidebar-toggle" id="sidebar-toggle">‹</button>
+    </div>
+    <div class="admin-content" id="admin-tab-content">
+      <div id="tab-workgroup">
+        <h2>Workgroup Settings: ${esc(wg.name)}</h2>
+        <div class="admin-field">
+          <label>Stages (comma-separated)</label>
+          <input type="text" id="admin-stages" value="${esc(stagesStr)}">
+        </div>
+        <div class="admin-field">
+          <label>Agents (comma-separated usernames)</label>
+          <input type="text" id="admin-agents" value="${esc(agentsStr)}">
+        </div>
+        <div class="admin-field">
+          <label>Submission Types (comma-separated)</label>
+          <input type="text" id="admin-types" value="${esc(typesStr)}">
+        </div>
+        <div class="admin-field">
+          <label>URL Forms (Name,URL;Name2,URL2)</label>
+          <input type="text" id="admin-urlforms" value="${esc(wg.url_forms || '')}">
+        </div>
+        <div class="admin-field">
+          <label>URL Ticket-Only (Name,URL;)</label>
+          <input type="text" id="admin-urlonly" value="${esc(wg.url_ticket_only || '')}">
+        </div>
+        <button class="btn btn-primary" id="admin-save" style="margin-top:12px">Save Changes</button>
+        <div id="admin-msg" style="margin-top:8px"></div>
+      </div>
+      <div id="tab-forms" style="display:none">
+        <h2>Submission Forms</h2>
+        <iframe src="/api/admin/forms-ui?user=${currentUser}" style="width:100%;height:calc(100vh - 100px);border:none;border-radius:8px"></iframe>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  // Tab switching
+  overlay.querySelectorAll('.sidebar-item[data-tab]').forEach(item => {
+    item.addEventListener('click', () => {
+      overlay.querySelectorAll('.sidebar-item[data-tab]').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      document.getElementById('tab-workgroup').style.display = item.dataset.tab === 'workgroup' ? '' : 'none';
+      document.getElementById('tab-forms').style.display = item.dataset.tab === 'forms' ? '' : 'none';
+    });
+  });
+
+  // Sidebar toggle
+  const sidebar = document.getElementById('admin-sidebar');
+  document.getElementById('sidebar-toggle').addEventListener('click', () => {
+    sidebar.classList.toggle('collapsed');
+    document.getElementById('sidebar-toggle').textContent = sidebar.classList.contains('collapsed') ? '›' : '‹';
+  });
+
+  // Close
+  document.getElementById('admin-close-btn').addEventListener('click', () => overlay.remove());
+
+  // Save
+  document.getElementById('admin-save').addEventListener('click', async () => {
+    const stages = document.getElementById('admin-stages').value.split(',').map(s => s.trim()).filter(Boolean);
+    const agents = document.getElementById('admin-agents').value.split(',').map(s => s.trim()).filter(Boolean);
+    const submission_types = document.getElementById('admin-types').value.split(',').map(s => s.trim()).filter(Boolean);
+    const url_forms = document.getElementById('admin-urlforms').value.trim();
+    const url_ticket_only = document.getElementById('admin-urlonly').value.trim();
+
+    try {
+      await api(`/api/workgroups/${wg.id}`, {
+        method: 'PATCH',
+        body: { stages, agents, submission_types, url_forms, url_ticket_only }
+      });
+      document.getElementById('admin-msg').innerHTML = '<div class="inline-msg success">Saved!</div>';
+      // Refresh workgroups
+      const wgRes = await api('/api/workgroups');
+      workgroups = wgRes.data || [];
+      currentWorkgroup = workgroups.find(w => w.id === wg.id) || workgroups[0];
+      renderHeader();
+      loadTickets();
+    } catch (err) {
+      document.getElementById('admin-msg').innerHTML = `<div class="inline-msg error">${esc(err.message)}</div>`;
+    }
+  });
+}
+
+// ── Keyboard shortcuts ──────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const lb = document.getElementById('lightbox-overlay');
+    if (lb && lb.style.display !== 'none') return; // lightbox handles its own escape
+    const admin = document.getElementById('admin-overlay');
+    if (admin) { admin.remove(); return; }
+    const transfer = document.querySelector('.transfer-popup');
+    if (transfer) { transfer.remove(); return; }
+    closeTicketModal();
+  }
+});
+
+// ── Start ────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
